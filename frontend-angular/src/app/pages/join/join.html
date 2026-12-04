@@ -1,0 +1,54 @@
+<div class="page">
+  <div class="card">
+    <header class="brand">
+      <span class="mark">W</span>
+      <div>
+        <h1>Collaborative Whiteboard</h1>
+        <p>Draw together in real time, in the same room.</p>
+      </div>
+    </header>
+
+    <form (submit)="submit($event)">
+      <label class="field">
+        <span>Your name</span>
+        <input
+          type="text"
+          name="username"
+          [ngModel]="username()"
+          (ngModelChange)="username.set($event)"
+          placeholder="Ahmed"
+          maxlength="20"
+          autocomplete="off"
+          autofocus
+        />
+      </label>
+
+      <label class="field">
+        <span>Room code</span>
+        <input
+          type="text"
+          name="room"
+          [ngModel]="room()"
+          (ngModelChange)="room.set($event)"
+          placeholder="demo"
+          maxlength="20"
+          autocomplete="off"
+        />
+        <small>Everyone who types the same code lands on the same board.</small>
+      </label>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button type="submit" class="primary" [disabled]="busy()">
+        {{ busy() ? 'Connecting...' : 'Join the board' }}
+      </button>
+    </form>
+
+    <footer class="foot">
+      <span class="label">Server</span>
+      <code>{{ serverUrl }}</code>
+    </footer>
+  </div>
+</div>

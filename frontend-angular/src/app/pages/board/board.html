@@ -1,0 +1,188 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">W</span>
+      <div class="titles">
+        <strong>Whiteboard</strong>
+        <small>SignalR · Angular</small>
+      </div>
+    </div>
+
+    <div class="room-chip">
+      <span>Room</span>
+      <strong>{{ whiteboard.room() }}</strong>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="presence" [class.live]="whiteboard.isConnected()">
+      <span class="dot"></span>
+      {{ whiteboard.usersOnline() }} online
+    </div>
+
+    <div class="status" [attr.data-state]="whiteboard.connectionState()">
+      {{ stateLabel() }}
+    </div>
+
+    <button type="button" class="leave" (click)="leave()">Leave</button>
+  </header>
+
+  <main class="workspace">
+    <aside class="tools" aria-label="Tools">
+      <button
+        type="button"
+        class="tool"
+        [class.active]="tool() === 'pen'"
+        (click)="setTool('pen')"
+        title="Pen"
+        aria-label="Pen"
+      >
+        <span class="glyph">✏️</span>
+      </button>
+      <button
+        type="button"
+        class="tool"
+        [class.active]="tool() === 'eraser'"
+        (click)="setTool('eraser')"
+        title="Eraser"
+        aria-label="Eraser"
+      >
+        <span class="glyph">🧽</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <div class="swatches" aria-label="Colours">
+        @for (swatch of palette; track swatch) {
+          <button
+            type="button"
+            class="swatch"
+            [style.background]="swatch"
+            [class.active]="color() === swatch"
+            (click)="pickColor(swatch)"
+            [attr.aria-label]="'Colour ' + swatch"
+          ></button>
+        }
+      </div>
+
+      <label class="custom-color" title="Custom colour">
+        <input type="color" [value]="color()" (input)="onColorInput($event)" />
+        <span>Custom</span>
+      </label>
+
+      <div class="divider"></div>
+
+      <div class="brush">
+        <input
+          type="range"
+          min="2"
+          max="30"
+          step="1"
+          [value]="brush()"
+          (input)="onBrushInput($event)"
+          aria-label="Brush size"
+        />
+        <span>{{ brush() }} px</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="emoji-block">
+        <button
+          type="button"
+          class="tool"
+          [class.active]="pendingEmoji() !== null"
+          (click)="toggleEmoji(emojis[0])"
+          title="Emoji stamp"
+          aria-label="Emoji stamp"
+        >
+          <span class="glyph">😀</span>
+        </button>
+        <div class="emoji-grid">
+          @for (emoji of emojis; track emoji) {
+            <button
+              type="button"
+              class="emoji"
+              [class.active]="pendingEmoji() === emoji"
+              (click)="toggleEmoji(emoji)"
+            >
+              {{ emoji }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <button type="button" class="tool danger" (click)="clear()" title="Clear board" aria-label="Clear board">
+        <span class="glyph">🗑️</span>
+      </button>
+    </aside>
+
+    <section class="canvas-area">
+      <canvas
+        #canvas
+        [width]="boardWidth"
+        [height]="boardHeight"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerUp($event)"
+        (pointerleave)="onPointerUp($event)"
+      ></canvas>
+
+      @if (pendingEmoji(); as emoji) {
+        <p class="placement-hint">Click the board to place {{ emoji }}</p>
+      }
+
+      @if (!whiteboard.isConnected()) {
+        <div class="overlay">
+          <p>{{ whiteboard.connectionState() === 'reconnecting' ? 'Reconnecting to the board...' : 'Disconnected from the board.' }}</p>
+          @if (whiteboard.lastError(); as error) {
+            <p class="overlay-error">{{ error }}</p>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="chat">
+      <div class="chat-head">
+        <span>Chat</span>
+        <span class="badge">{{ whiteboard.messages().length }}</span>
+      </div>
+
+      <div class="messages" #chatList>
+        @for (message of whiteboard.messages(); track message.id) {
+          <div
+            class="msg"
+            [class.system]="message.kind === 'system'"
+            [class.mine]="message.kind === 'user' && message.user === whiteboard.username()"
+          >
+            @if (message.kind === 'user') {
+              <div class="meta">
+                <strong>{{ message.user }}</strong>
+                <span>{{ message.time }}</span>
+              </div>
+            }
+            <div class="text">{{ message.text }}</div>
+          </div>
+        } @empty {
+          <p class="empty">No messages yet. Say hello.</p>
+        }
+      </div>
+
+      <form class="composer" (submit)="send($event)">
+        <input
+          type="text"
+          name="message"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          placeholder="Say something..."
+          autocomplete="off"
+          maxlength="500"
+        />
+        <button type="submit" [disabled]="!draft().trim()">Send</button>
+      </form>
+    </aside>
+  </main>
+</div>
